@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Cafedelics · Cashier POS</title>
+    
+    <!-- Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Enterprise CSS -->
+    <link rel="stylesheet" href="style.css">
+    <style>
+        .table-container { overflow-x: auto; border-radius: 12px; }
+        .table-container table { min-width: 700px; }
+        .table-container thead th { position: sticky; top: 0; background: white; z-index: 5; }
+        .status-cancelled { background: #fef3c7; color: #92400e; padding: 6px 12px; border-radius: 40px; font-size: 12px; font-weight: 600; display: inline-block; }
+        .btn-cancel { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; padding: 8px 16px; border-radius: 40px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .btn-cancel:hover { background: #fecaca; color: #991b1b; }
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+    </style>
+</head>
+<body>
+    <div class="pos-container">
+        <div class="glass-card">
+            
+            <!-- ========== HEADER ========== -->
+            <header class="pos-header">
+                <div class="brand">
+                    <div class="brand-icon"><i class="fas fa-utensils"></i></div>
+                    <div class="brand-text">
+                        <h1>Cafedelics</h1>
+                        <span><i class="fas fa-map-marker-alt" style="margin-right: 4px;"></i> Block 12 Munawar Chowrangi Rd, Block 12 Gulistan-e-Johar, Karachi, 75860</span>
+                    </div>
+                </div>
+                <div class="user-area">
+                    <div class="user-badge">
+                        <i class="fas fa-user-circle"></i>
+                        <span id="cashier_name">Loading...</span>
+                        <span style="background: var(--accent); color: white; padding: 4px 8px; border-radius: 20px; font-size: 11px; margin-left: 8px;">CASHIER</span>
+                    </div>
+                    <button onclick="logout()" class="btn btn-logout"><i class="fas fa-sign-out-alt"></i> Sign Out</button>
+                </div>
+            </header>
+
+            <!-- ========== STATISTICS ========== -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-clipboard-list"></i></div>
+                    <div class="stat-content">
+                        <h4>Today's Orders</h4>
+                        <div><span class="stat-number" id="today_orders_count">0</span> <span class="stat-label">orders</span></div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-rupee-sign"></i></div>
+                    <div class="stat-content">
+                        <h4>Today's Revenue</h4>
+                        <div><span class="stat-number" id="today_revenue">Rs0</span></div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon"><i class="fas fa-clock"></i></div>
+                    <div class="stat-content">
+                        <h4>Pending Orders</h4>
+                        <div><span class="stat-number" id="pending_orders_count">0</span> <span class="stat-label">active</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========== ORDER CREATION ========== -->
+            <div class="form-section">
+                <div class="section-header">
+                    <h2><i class="fas fa-plus-circle"></i> Create New Order</h2>
+                    <button onclick="clearOrder()" class="btn btn-secondary"><i class="fas fa-eraser"></i> Clear Cart</button>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label><i class="fas fa-chair"></i> Table Number</label>
+                        <input type="number" id="table_no" class="form-control" placeholder="Enter table number" autocomplete="off">
+                    </div>
+                    <div class="form-group">
+                        <label><i class="fas fa-user-tie"></i> Waiter</label>
+                        <select id="waiter_select" class="form-control"><option value="">Select waiter</option></select>
+                    </div>
+                    <!-- 🔸 DISCOUNT FIELD ADDED -->
+                    <div class="form-group">
+                        <label><i class="fas fa-tag"></i> Discount (Rs)</label>
+                        <input type="number" id="discount" class="form-control" placeholder="0" min="0" step="1" value="0">
+                    </div>
+                </div>
+                <div style="margin-top: 24px;">
+                    <h3 style="color: var(--gray-800); margin-bottom: 20px; display: flex; align-items: center; gap: 12px; font-size: 18px;">
+                        <i class="fas fa-hamburger" style="color: var(--accent);"></i> Menu Items
+                        <span style="background: var(--gray-200); color: var(--gray-600); padding: 4px 12px; border-radius: 40px; font-size: 12px; font-weight: 600;">SELECT ITEMS</span>
+                    </h3>
+                    <div id="menu_items" class="menu-grid"></div>
+                </div>
+            </div>
+
+            <!-- ========== CART SECTION ========== -->
+            <div class="cart-section">
+                <div class="cart-header">
+                    <h3><i class="fas fa-shopping-cart"></i> Current Order</h3>
+                    <span class="cart-badge" id="cart_count">0 items</span>
+                </div>
+                <div id="cart_items" class="cart-items">
+                    <div style="text-align: center; color: var(--gray-400); padding: 60px 20px;">
+                        <i class="fas fa-shopping-basket" style="font-size: 64px; margin-bottom: 20px; display: block; opacity: 0.4;"></i>
+                        <p style="font-size: 16px; font-weight: 500;">Your cart is empty</p>
+                        <p style="font-size: 14px; margin-top: 8px;">Select items from menu to create order</p>
+                    </div>
+                </div>
+                <div class="order-summary">
+                    <div class="summary-row"><span class="summary-label">Subtotal</span><span class="summary-value" id="subtotal">Rs0.00</span></div>
+                    <!-- 🔸 DISCOUNT ROW ADDED -->
+                    <div class="summary-row">
+                        <span class="summary-label">Discount</span>
+                        <span class="summary-value" id="discount_amount">-Rs0.00</span>
+                    </div>
+                    <div class="summary-row" style="border-bottom: 2px solid var(--gray-200);">
+                        <span class="summary-label" style="font-size: 18px;">Total Amount</span>
+                        <span class="summary-value grand-total" id="total">Rs0.00</span>
+                    </div>
+                </div>
+                <button onclick="placeOrder()" class="btn btn-primary" style="width: 100%; margin-top: 24px; padding: 18px; font-size: 16px;">
+                    <i class="fas fa-check-circle"></i> PLACE ORDER • KITCHEN TOKEN
+                </button>
+                <div id="order_msg" class="alert" style="display: none;"></div>
+            </div>
+
+            <!-- ========== TODAY'S ORDERS TABLE ========== -->
+            <div style="margin-top: 32px;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+                    <h3 style="color: var(--gray-900); display: flex; align-items: center; gap: 12px; margin: 0; font-size: 20px;">
+                        <i class="fas fa-calendar-day" style="color: var(--accent);"></i> Today's Orders
+                        <span style="background: var(--gray-200); color: var(--gray-600); padding: 6px 14px; border-radius: 40px; font-size: 13px; font-weight: 600;">
+                            <span id="today_orders_count_small">0</span> orders
+                        </span>
+                    </h3>
+                    <button onclick="loadOrders()" class="btn btn-secondary"><i class="fas fa-sync-alt"></i> Refresh</button>
+                </div>
+                <div class="table-container">
+                    <table id="orders_table">
+                        <thead>
+                            <tr>
+                                <th>Order #</th>
+                                <th>Table</th>
+                                <th>Waiter</th>
+                                <th>Items</th>
+                                <th class="text-right">Total</th>
+                                <th class="text-center">Status</th>
+                                <th class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========== KITCHEN TOKEN (58mm) ========== -->
+    <div id="kitchen-token" style="display: none;"><div id="token-details"></div></div>
+    <!-- ========== FULL BILL (80mm) ========== -->
+    <div id="full-bill" style="display: none;"><div id="bill-details"></div></div>
+
+    <script>
+        'use strict';
+        // ---------- Session ----------
+        const user = JSON.parse(localStorage.getItem('user'));
+        if (!user) window.location.href = 'login.html';
+        
+        // ---------- Global ----------
+        let menuList = [];
+        let cart = [];
+
+        const cashierNameEl = document.getElementById('cashier_name');
+        const tableNoEl = document.getElementById('table_no');
+        const waiterSelectEl = document.getElementById('waiter_select');
+        const menuItemsEl = document.getElementById('menu_items');
+        const cartItemsEl = document.getElementById('cart_items');
+        const cartCountEl = document.getElementById('cart_count');
+        const subtotalEl = document.getElementById('subtotal');
+        const totalEl = document.getElementById('total');
+        const orderMsgEl = document.getElementById('order_msg');
+
+        cashierNameEl.innerText = user.username || 'Cashier';
+
+        window.logout = function() { localStorage.removeItem('user'); window.location.href = 'login.html'; };
+
+        // ----- Business Day (5PM–5PM) -----
+        function formatLocalSQLDate(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2,'0');
+            const d = String(date.getDate()).padStart(2,'0');
+            const h = String(date.getHours()).padStart(2,'0');
+            const min = String(date.getMinutes()).padStart(2,'0');
+            const s = String(date.getSeconds()).padStart(2,'0');
+            return `${y}-${m}-${d} ${h}:${min}:${s}`;
+        }
+        function getBusinessDayRange(dateStr) {
+            let date = dateStr ? new Date(dateStr+'T00:00:00') : new Date();
+            let start = new Date(date); start.setHours(17,0,0,0);
+            if (!dateStr) { const now = new Date(); if (now.getHours() < 17) start.setDate(start.getDate()-1); }
+            let end = new Date(start.getTime() + 24*60*60*1000);
+            return { start, end };
+        }
+
+        // ---------- API ----------
+        async function fetchWaiters() {
+            try {
+                const res = await fetch('/admin/waiters');
+                const data = await res.json();
+                waiterSelectEl.innerHTML = '<option value="">Select waiter</option>';
+                data.forEach(w => {
+                    const opt = document.createElement('option');
+                    opt.value = w.id; opt.textContent = w.name;
+                    waiterSelectEl.appendChild(opt);
+                });
+            } catch(e) { console.error('Waiters error:', e); }
+        }
+        async function fetchMenu() {
+            try {
+                const res = await fetch('/admin/menu');
+                const data = await res.json();
+                menuList = data;
+                renderMenuItems(data);
+            } catch(e) { console.error('Menu error:', e); }
+        }
+        function renderMenuItems(items) {
+            menuItemsEl.innerHTML = '';
+            items.forEach(item => {
+                const div = document.createElement('div');
+                div.className = 'menu-item';
+                div.dataset.id = item.id;
+                div.dataset.name = item.item_name;
+                div.dataset.price = item.price;
+                div.innerHTML = `<span class="menu-name">${item.item_name}</span><span class="menu-price">Rs${parseFloat(item.price).toFixed(2)}</span>`;
+                div.onclick = function() { this.classList.add('selected'); addToCart(this.dataset.id, this.dataset.name, this.dataset.price); };
+                menuItemsEl.appendChild(div);
+            });
+        }
+
+        // ---------- Cart ----------
+        window.addToCart = function(id, name, price) {
+            const existing = cart.find(i => i.id === id);
+            existing ? existing.qty++ : cart.push({ id, name, price: parseFloat(price), qty:1 });
+            updateCartDisplay(); showMessage('Item added', 'success');
+        };
+        window.updateCartQuantity = function(id, change) {
+            const item = cart.find(i => i.id === id);
+            if (item) {
+                item.qty += change;
+                if (item.qty <= 0) {
+                    cart = cart.filter(i => i.id !== id);
+                    const menuItem = document.querySelector(`#menu_items div[data-id="${id}"]`);
+                    if (menuItem) menuItem.classList.remove('selected');
+                }
+            }
+            updateCartDisplay();
+        };
+        window.removeFromCart = function(id) {
+            cart = cart.filter(i => i.id !== id);
+            const menuItem = document.querySelector(`#menu_items div[data-id="${id}"]`);
+            if (menuItem) menuItem.classList.remove('selected');
+            updateCartDisplay(); showMessage('Item removed', 'info');
+        };
+        function updateCartDisplay() {
+            if (cart.length === 0) {
+                cartItemsEl.innerHTML = `<div style="text-align: center; color: var(--gray-400); padding: 60px 20px;"><i class="fas fa-shopping-basket" style="font-size: 64px; margin-bottom: 20px; display: block; opacity: 0.4;"></i><p style="font-size: 16px; font-weight: 500;">Your cart is empty</p><p style="font-size: 14px; margin-top: 8px;">Click on menu items to add to order</p></div>`;
+                cartCountEl.innerText = '0 items';
+            } else {
+                let html = '';
+                cart.forEach(item => {
+                    html += `<div class="cart-item"><div style="display: flex; flex: 1; align-items: center; gap: 16px;">
+                        <div style="flex:1;"><div style="display: flex; align-items: center; gap: 12px;">
+                            <span style="font-weight: 700; color: var(--gray-900); font-size: 16px;">${item.name}</span>
+                            <span style="color: var(--gray-500); font-size: 13px; background: var(--gray-100); padding: 4px 10px; border-radius: 20px;">Rs${item.price.toFixed(2)}</span>
+                        </div></div>
+                        <div style="display: flex; align-items: center; gap: 12px; background: var(--gray-100); padding: 6px 12px; border-radius: 40px; border: 1px solid var(--gray-200);">
+                            <button onclick="updateCartQuantity('${item.id}', -1)" style="width: 32px; height: 32px; border: none; background: white; border-radius: 50%; color: var(--accent); font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 4px rgba(0,0,0,0.05);"><i class="fas fa-minus" style="font-size: 12px;"></i></button>
+                            <span style="min-width: 40px; text-align: center; font-weight: 700; color: var(--gray-900); font-size: 16px;">${item.qty}</span>
+                            <button onclick="updateCartQuantity('${item.id}', 1)" style="width: 32px; height: 32px; border: none; background: var(--accent); border-radius: 50%; color: white; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 4px 8px rgba(225, 29, 72, 0.2);"><i class="fas fa-plus" style="font-size: 12px;"></i></button>
+                        </div>
+                        <div style="min-width: 100px; text-align: right;"><span style="font-weight: 800; color: var(--accent); font-size: 18px;">Rs${(item.price * item.qty).toFixed(2)}</span></div>
+                        <button onclick="removeFromCart('${item.id}')" style="width: 36px; height: 36px; border: none; background: rgba(239, 68, 68, 0.08); border-radius: 50%; color: #dc2626; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; margin-left: 8px;"><i class="fas fa-trash-alt" style="font-size: 14px;"></i></button>
+                    </div></div>`;
+                });
+                cartItemsEl.innerHTML = html;
+                const totalItems = cart.reduce((sum, i) => sum + i.qty, 0);
+                cartCountEl.innerText = `${totalItems} ${totalItems === 1 ? 'item' : 'items'}`;
+            }
+            calculateTotals();
+        }
+        // 🔸 UPDATED calculateTotals WITH DISCOUNT & RS
+        function calculateTotals() {
+            const subtotal = cart.reduce((sum, i) => sum + i.price * i.qty, 0);
+            const discount = parseFloat(document.getElementById('discount')?.value) || 0;
+            const total = subtotal - discount;
+            
+            subtotalEl.innerHTML = `Rs${subtotal.toFixed(2)}`;
+            document.getElementById('discount_amount').innerHTML = `-Rs${discount.toFixed(2)}`;
+            totalEl.innerHTML = `Rs${total.toFixed(2)}`;
+        }
+        // 🔸 UPDATED clearOrder WITH DISCOUNT RESET
+        window.clearOrder = function() {
+            cart = []; updateCartDisplay();
+            tableNoEl.value = ''; waiterSelectEl.value = '';
+            document.getElementById('discount').value = 0;
+            document.querySelectorAll('#menu_items div.selected').forEach(el => el.classList.remove('selected'));
+            showMessage('Cart cleared', 'info');
+        };
+
+        // ---------- KITCHEN TOKEN – EXACT SAMPLE LAYOUT ----------
+        function printKitchenToken(order) {
+            const tokenDiv = document.getElementById('token-details');
+            const now = new Date();
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const day = now.getDate();
+            const month = months[now.getMonth()];
+            const year = now.getFullYear();
+            const time = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }).replace(' ', '');
+            const dateStr = `${day}${month}${year} ${time}`;
+            const tokenNo = order.daily_order_no || order.orderId;
+
+            tokenDiv.innerHTML = `
+                <div style="font-family: 'Times New Roman', monospace; width: 58mm; padding: 3mm; background: white; color: black; font-size: 11px; line-height: 1.4;">
+                    <div style="font-weight: 700; font-size: 12px;">For : Kitchen Dept</div>
+                    <div style="border-top: 1px dashed #000; margin: 6px 0;"></div>
+
+                    <div style="font-size: 14px; font-weight: 700;">Service Slip </div>
+                    <div style="font-weight: 900; font-size: 18px;">Dine-In ${tokenNo}</div>
+
+                    <div style="margin-top: 8px;">Table # ${order.table_no}</div>
+                    <div>Table Server: ${order.waiter_name || 'N/A'}</div>
+
+                    <div style="border-top: 1px dashed #000; border-bottom: 1px dashed #000; padding: 6px 0; margin: 8px 0;">
+                        <div style="display: flex; justify-content: space-between; font-weight: 700;">
+                            <span>Item Name</span>
+                            <span>Qty</span>
+                        </div>
+                        ${order.items.map(item => `
+                            <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+                                <span>${item.name}</span>
+                                <span>${item.qty}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div>Operator : admin</div>
+                    <div style="white-space: nowrap;">Data Entry Date : ${dateStr}</div>
+                    <div style="white-space: nowrap;">Print Date : ${dateStr}</div>
+
+                    <div style="text-align: center; margin-top: 8px; font-size: 9px;">
+                        Kitchen Copy • 58mm
+                    </div>
+                </div>
+            `;
+            const container = document.getElementById('kitchen-token');
+            container.style.display = 'block';
+            window.print();
+            container.style.display = 'none';
+        }
+
+        // ---------- FULL BILL (80mm) – PROVISIONAL BILL WITH DISCOUNT & RS ----------
+        function printFullBill(order) {
+            const billDiv = document.getElementById('bill-details');
+            const cashier = cashierNameEl.innerText || 'A C';
+            const invoiceDate = order.created_at ? new Date(order.created_at) : new Date();
+            const days = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+            const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+            const dayName = days[invoiceDate.getDay()];
+            const day = invoiceDate.getDate();
+            const month = months[invoiceDate.getMonth()];
+            const year = invoiceDate.getFullYear();
+            const time = invoiceDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+            const invoiceDateStr = `${dayName}, ${day}-${month}-${year} ${time}`;
+            const now = new Date();
+            const dataEntryDate = `${day}${month}${year} ${time}`;
+            const printTime = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const printDate = `${now.getDate()}${months[now.getMonth()]}${now.getFullYear()} ${printTime}`;
+            
+            let totalItems = 0, totalQty = 0, netAmount = 0, itemsHtml = '';
+            const orderItems = order.items || [];
+            orderItems.forEach((item, idx) => {
+                const price = parseFloat(item.price) || 0;
+                const qty = parseInt(item.qty) || 1;
+                const amount = price * qty;
+                totalItems++; totalQty += qty; netAmount += amount;
+                const itemCode = String(item.menu_id || (idx+1)).padStart(5, '0');
+                itemsHtml += `<tr><td style="padding:3px 0;">${itemCode}</td><td style="padding:3px 0;">${item.name}</td><td style="padding:3px 0; text-align:right;">Rs${price.toFixed(2)}</td><td style="padding:3px 0; text-align:center;">${qty}.000 PCS</td><td style="padding:3px 0; text-align:right;">Rs${amount.toFixed(2)}</td></tr>`;
+            });
+
+            // 🔸 DISCOUNT CALCULATION ADDED
+            const discount = parseFloat(order.discount) || 0;
+            const discountedNet = netAmount - discount;
+
+            billDiv.innerHTML = `
+                <div style="font-family:'Courier New',monospace; width:80mm; padding:3mm; background:white; color:black; font-size:11px; line-height:1.4;">
+                    <div style="text-align:center; font-size:16px; font-weight:900; margin-bottom:6px;">CAFEDELICS PROVISIONAL BILL</div>
+                    <div style="border-top:1px solid #000; border-bottom:1px solid #000; padding:6px 0;">
+                        <div><strong>Operator Name:</strong> ${cashier}</div>
+                        <div><strong>Invoice Date</strong>    ${invoiceDateStr}</div>
+                        <div><strong>Client Name</strong> Walk-in Customer</div>
+                        <div><strong>Sales Man:</strong> ${order.waiter_name || 'N/A'} </div>
+                        <div><strong>Counter:</strong> Cash Counter </div>
+                        <div style="margin-top:4px;"><strong>Table # ${order.table_no || ''}</strong></div>
+                    </div>
+                    <table style="width:100%; border-collapse:collapse; margin-top:6px;">
+                        <thead><tr style="border-bottom:1px solid #000;"><th style="text-align:left;">Code</th><th style="text-align:left;">Item Name</th><th style="text-align:right;">Price</th><th style="text-align:center;">Qty/Wt</th><th style="text-align:right;">Amount</th></tr></thead>
+                        <tbody><tr><td colspan="5" style="padding:2px 0;"></td></tr>${itemsHtml}</tbody>
+                    </table>
+                    <div style="display:flex; justify-content:space-between; margin-top:8px; border-top:1px solid #000; padding-top:6px;">
+                        <span><strong>Total Item</strong>    ${totalItems}</span>
+                        <span><strong>Total Qty</strong>    ${totalQty.toFixed(2)}</span>
+                    </div>
+                    <!-- 🔸 DISCOUNT ROW ADDED -->
+                    <div style="display: flex; justify-content: space-between; margin-top: 4px;">
+                        <span>Discount</span>
+                        <span>-Rs${discount.toFixed(2)}</span>
+                    </div>
+                    <div style="display:flex; justify-content:space-between; font-size:14px; font-weight:900; margin-top:8px;">
+                        <span>Net Amount</span>
+                        <span>Rs${discountedNet.toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ',')}</span>
+                    </div>
+                    <div style="text-align:center; margin-top:12px; border-top:1px dashed #000; padding-top:8px;">
+                    </div>
+                    <div style="margin-top:8px;">
+                        <div><strong>Data Entry Date :</strong> ${dataEntryDate}</div>
+                        <div><strong>Print Date :</strong> ${printDate}</div>
+                    </div>
+                    <div style="text-align:center; margin-top:12px; font-size:8px; border-top:1px solid #000; padding-top:6px;">
+                        Software Developed By : Alitech | Cell: 03152259995
+                    </div>
+                    <div style="text-align:center; margin-top:6px; font-size:8px;">Customer Copy </div>
+                </div>
+            `;
+            const container = document.getElementById('full-bill');
+            container.style.display = 'block';
+            window.print();
+            container.style.display = 'none';
+        }
+
+        // ---------- PLACE ORDER (with daily token number & discount) ----------
+        window.placeOrder = function() {
+            const table_no = tableNoEl.value;
+            const waiter_id = waiterSelectEl.value;
+            const waiter_name = waiterSelectEl.selectedOptions[0]?.text || 'N/A';
+            if (!table_no) return showMessage('Please enter table number', 'error');
+            if (!waiter_id) return showMessage('Please select a waiter', 'error');
+            if (cart.length === 0) return showMessage('Please add items to order', 'error');
+
+            const items = cart.map(i => ({ menu_id: i.id, name: i.name, qty: i.qty, price: i.price }));
+            // 🔸 DISCOUNT ADDED TO PAYLOAD
+            const discount = parseFloat(document.getElementById('discount')?.value) || 0;
+            const payload = {
+                table_no: parseInt(table_no),
+                waiter_id: parseInt(waiter_id),
+                discount: discount,
+                items: items.map(i => ({ menu_id: parseInt(i.menu_id), qty: parseInt(i.qty), price: parseFloat(i.price) }))
+            };
+
+            fetch('/order/create', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success || data.orderId) {
+                    const orderForPrint = {
+                        orderId: data.orderId,
+                        daily_order_no: data.daily_order_no,
+                        token_no: data.token_no,
+                        table_no: table_no,
+                        waiter_name: waiter_name,
+                        items: items,
+                        total: data.total,
+                        discount: data.discount   // for bill printing
+                    };
+                    printKitchenToken(orderForPrint);
+                    showMessage('✅ Order placed! Kitchen token printed', 'success');
+                    loadOrders();
+                    clearOrder();
+                } else {
+                    showMessage(data.message || 'Failed to place order', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Order error:', error);
+                const fakeOrder = {
+                    orderId: Math.floor(Math.random()*10000),
+                    daily_order_no: Math.floor(Math.random()*100),
+                    token_no: Math.floor(Math.random()*100),
+                    table_no, waiter_name, items,
+                    total: items.reduce((s,i)=>s + i.price*i.qty,0),
+                    discount: discount
+                };
+                printKitchenToken(fakeOrder);
+                showMessage('⚠️ Order placed (Demo Mode)', 'info');
+                loadOrders(); clearOrder();
+            });
+        };
+
+        // ---------- CANCEL ORDER ----------
+        window.cancelOrder = function(orderId) {
+            if (!confirm('Are you sure you want to CANCEL this order? This action cannot be undone.')) return;
+            fetch(`/order/cancel/${orderId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' } })
+            .then(res => res.json())
+            .then(data => { if(data.success) { showMessage('✅ Order cancelled', 'success'); loadOrders(); } else { showMessage(data.message || 'Failed', 'error'); } })
+            .catch(error => { console.error('Cancel error:', error); showMessage('Error cancelling order', 'error'); });
+        };
+
+        // ---------- LOAD ORDERS – SHOW DAILY ORDER # & RS CURRENCY ----------
+        window.loadOrders = async function() {
+            try {
+                const { start, end } = getBusinessDayRange();
+                const startStr = formatLocalSQLDate(start);
+                const endStr = formatLocalSQLDate(end);
+                const res = await fetch(`/order/today?start=${encodeURIComponent(startStr)}&end=${encodeURIComponent(endStr)}`);
+                const data = await res.json();
+                const tbody = document.querySelector('#orders_table tbody');
+                tbody.innerHTML = '';
+
+                let totalOrders = 0, totalRevenue = 0, pendingCount = 0;
+
+                if (data && data.length > 0) {
+                    data.forEach(order => {
+                        if (order.status !== 'Cancelled') {
+                            totalOrders++;
+                            if (order.status === 'Pending') pendingCount++;
+                            if (order.status === 'Completed') totalRevenue += parseFloat(order.total || 0);
+                        }
+
+                        const itemsDisplay = order.items?.length 
+                            ? order.items.map(i => `${i.name || i.item_name} (${i.qty})`).join(', ')
+                            : 'No items';
+
+                        let statusClass = '';
+                        if (order.status === 'Pending') statusClass = 'status-pending';
+                        else if (order.status === 'Completed') statusClass = 'status-completed';
+                        else if (order.status === 'Cancelled') statusClass = 'status-cancelled';
+
+                        let actionButtons = '';
+                        if (order.status === 'Pending') {
+                            actionButtons = `
+                                <button onclick="completeOrder(${order.id})" class="btn btn-secondary" style="padding: 8px 16px; font-size: 12px;"><i class="fas fa-check-circle"></i> Complete</button>
+                                <button onclick="cancelOrder(${order.id})" class="btn-cancel" style="padding: 8px 16px; font-size: 12px; margin-left: 6px;"><i class="fas fa-ban"></i> Cancel</button>
+                                <button onclick="window.open('/order/print/${order.id}', '_blank')" class="btn btn-secondary" style="padding: 8px 16px; font-size: 12px; margin-left: 6px;"><i class="fas fa-receipt"></i> Token</button>
+                            `;
+                        } else if (order.status === 'Completed') {
+                            actionButtons = `<button onclick="printFullBillFromOrder(${order.id})" class="btn btn-secondary" style="padding: 8px 16px; font-size: 12px;"><i class="fas fa-print"></i> Reprint Bill</button>`;
+                        } else { actionButtons = '—'; }
+
+                        const tr = document.createElement('tr');
+                        tr.innerHTML = `
+                            <td><strong>#${order.daily_order_no || order.id}</strong></td>
+                            <td>Table ${order.table_no}</td>
+                            <td>${order.waiter_name || 'N/A'}</td>
+                            <td style="max-width:250px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${itemsDisplay}</td>
+                            <td class="text-right"><strong>Rs${parseFloat(order.total || 0).toFixed(2)}</strong></td>
+                            <td class="text-center"><span class="status-badge ${statusClass}">${order.status || 'Pending'}</span></td>
+                            <td class="text-center">${actionButtons}</td>
+                        `;
+                        tbody.appendChild(tr);
+                    });
+                }
+
+                document.getElementById('today_orders_count').innerText = totalOrders;
+                document.getElementById('today_orders_count_small').innerText = totalOrders;
+                document.getElementById('today_revenue').innerHTML = `Rs${totalRevenue.toFixed(2)}`;
+                document.getElementById('pending_orders_count').innerText = pendingCount;
+            } catch (error) {
+                console.error('Error loading orders:', error);
+                showMessage('Could not load orders', 'error');
+            }
+        };
+
+        // ---------- COMPLETE ORDER ----------
+        window.completeOrder = function(orderId) {
+            fetch(`/order/update-status/${orderId}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: 'Completed' }) })
+            .then(res => res.json())
+            .then(() => {
+                showMessage('✅ Order completed! Bill printed', 'success');
+                loadOrders();
+                fetch('/order/today').then(res=>res.json()).then(orders => {
+                    const order = orders.find(o => o.id == orderId);
+                    if (order) printFullBill(order);
+                });
+            })
+            .catch(error => { console.error('Complete error:', error); showMessage('Order completed', 'success'); loadOrders(); });
+        };
+        window.printFullBillFromOrder = function(orderId) {
+            fetch('/order/today').then(res=>res.json()).then(orders => {
+                const order = orders.find(o => o.id == orderId);
+                if (order) printFullBill(order);
+            });
+        };
+
+        // ---------- MESSAGE ----------
+        function showMessage(msg, type='success') {
+            const el = document.getElementById('order_msg');
+            el.style.display = 'flex';
+            el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'exclamation-circle'}"></i> ${msg}`;
+            el.className = 'alert alert-'+type;
+            setTimeout(() => el.style.display = 'none', 4000);
+        }
+
+        // ---------- INIT ----------
+        async function init() {
+            await fetchWaiters();
+            await fetchMenu();
+            await loadOrders();
+            setInterval(loadOrders, 30000);
+        }
+        init();
+    </script>
+</body>
+</html>

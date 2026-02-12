@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.5, user-scalable=yes">
+    <title>Cafedelics · Owner Dashboard</title>
+    
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    
+    <!-- Google Fonts - Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    
+    <!-- Owner Dashboard CSS (Same Theme as Cashier) -->
+    <link rel="stylesheet" href="css/owner.css">
+    <style>
+        .text-right { text-align: right; }
+        .text-center { text-align: center; }
+        .analytics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .analytics-card {
+            background: var(--white);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.04);
+            border: 1px solid var(--gray-200);
+        }
+        .analytics-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+        .analytics-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-600);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .analytics-value {
+            font-size: 32px;
+            font-weight: 800;
+            color: var(--gray-900);
+            margin-bottom: 8px;
+        }
+        .analytics-change {
+            font-size: 12px;
+            color: var(--gray-500);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .total-row {
+            background: var(--gray-100);
+            font-weight: 700;
+            border-top: 2px solid var(--gray-300);
+        }
+    </style>
+</head>
+<body>
+    <div class="owner-container">
+        <!-- ========== HEADER (Cafedelics) ========== -->
+        <div class="owner-header">
+            <div class="brand">
+                <div class="brand-icon">
+                    <i class="fas fa-crown"></i>
+                </div>
+                <div class="brand-text">
+                    <h1>Cafedelics</h1>
+                    <span>
+                        <i class="fas fa-map-marker-alt" style="margin-right: 4px;"></i>
+                        Block 12 Munawar Chowrangi Rd, Block 12 Gulistan-e-Johar, Karachi, 75860
+                    </span>
+                </div>
+            </div>
+            <div class="user-area">
+                <div class="user-badge">
+                    <i class="fas fa-user-shield"></i>
+                    <span>Administrator</span>
+                </div>
+                <button onclick="logout()" class="btn btn-logout">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+            </div>
+        </div>
+
+        <!-- Today's Stats (with Profit Card) -->
+        <div class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-chart-line"></i>
+                    Today's Performance
+                </h2>
+            </div>
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-shopping-cart"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h4>Total Orders</h4>
+                        <div>
+                            <span class="stat-number" id="total_orders">0</span>
+                            <span class="stat-label">orders</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon">
+                        <i class="fas fa-rupee-sign"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h4>Total Revenue</h4>
+                        <div>
+                            <span class="stat-number" id="total_revenue">Rs0</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="stat-card" id="profit_card">
+                    <div class="stat-icon">
+                        <i class="fas fa-chart-line"></i>
+                    </div>
+                    <div class="stat-content">
+                        <h4>Today's Profit</h4>
+                        <div>
+                            <span class="stat-number" id="total_profit">Rs0</span>
+                            <span class="stat-label" id="profit_margin">(0%)</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Waiter Management -->
+        <div class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-users"></i>
+                    Waiter Management
+                </h2>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-user-plus"></i>
+                        New Waiter
+                    </label>
+                    <div class="waiter-input-row">
+                        <input type="text" id="waiter_name" class="form-control" placeholder="Enter waiter name">
+                        <button onclick="addWaiter()" class="btn btn-primary">
+                            <i class="fas fa-plus"></i>
+                            Add
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waiter Name</th>
+                        </tr>
+                    </thead>
+                    <tbody id="waiter_table_body">
+                        <tr>
+                            <td colspan="1" class="text-center">Loading waiters...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Menu Management (with Cost Price) -->
+        <div class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-utensils"></i>
+                    Menu Management
+                </h2>
+            </div>
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-food"></i>
+                        Item Name
+                    </label>
+                    <input type="text" id="menu_name" class="form-control" placeholder="e.g., Grilled Chicken">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-tag"></i>
+                        Selling Price (Rs)
+                    </label>
+                    <input type="number" id="menu_price" class="form-control" placeholder="0.00" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label>
+                        <i class="fas fa-coins"></i>
+                        Cost Price (Rs)
+                    </label>
+                    <input type="number" id="menu_cost" class="form-control" placeholder="0.00" step="0.01" min="0">
+                </div>
+            </div>
+            <button onclick="addMenu()" class="btn btn-primary" style="margin-bottom: 24px;">
+                <i class="fas fa-plus-circle"></i>
+                Add Menu Item
+            </button>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="text-right">Sell Price</th>
+                            <th class="text-right">Cost Price</th>
+                            <th class="text-right">Profit</th>
+                        </tr>
+                    </thead>
+                    <tbody id="menu_table_body">
+                        <tr>
+                            <td colspan="4" class="text-center">Loading menu...</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Waiter Wise Sales Report (with Profit) -->
+        <div class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-chart-bar"></i>
+                    Waiter Performance Report
+                </h2>
+            </div>
+            <div class="date-picker-container">
+                <div class="date-controls">
+                    <div class="date-input-group">
+                        <i class="fas fa-calendar-alt"></i>
+                        <input type="date" id="report_date" class="date-input">
+                    </div>
+                    <button onclick="loadWaiterReport()" class="btn btn-primary">
+                        <i class="fas fa-search"></i>
+                        Load Report
+                    </button>
+                </div>
+            </div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Waiter</th>
+                            <th class="text-center">Orders</th>
+                            <th class="text-right">Revenue</th>
+                            <th class="text-right">Cost</th>
+                            <th class="text-right">Profit</th>
+                            <th class="text-center">Margin</th>
+                        </tr>
+                    </thead>
+                    <tbody id="report_table_body">
+                        <tr>
+                            <td colspan="6" class="text-center">Select a date to view report</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Daily Sales Detail Report (with Profit) -->
+        <div class="section">
+            <div class="section-header">
+                <h2>
+                    <i class="fas fa-file-invoice-dollar"></i>
+                    Daily Sales Analysis
+                </h2>
+            </div>
+            <div class="date-picker-container">
+                <div class="date-controls">
+                    <div class="date-input-group">
+                        <i class="fas fa-calendar-day"></i>
+                        <input type="date" id="sales_detail_date" class="date-input">
+                    </div>
+                    <button onclick="loadDailySalesDetail()" class="btn btn-primary">
+                        <i class="fas fa-chart-pie"></i>
+                        Analyze Sales
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary Cards (5 cards – all static) -->
+            <div class="analytics-grid">
+                <div class="analytics-card">
+                    <div class="analytics-header">
+                        <span class="analytics-title">Total Orders</span>
+                        <i class="fas fa-receipt" style="color: var(--accent);"></i>
+                    </div>
+                    <div class="analytics-value" id="detail_total_orders">0</div>
+                    <div class="analytics-change">
+                        <i class="fas fa-calendar-day"></i>
+                        Selected day
+                    </div>
+                </div>
+                <div class="analytics-card">
+                    <div class="analytics-header">
+                        <span class="analytics-title">Net Sales</span>
+                        <i class="fas fa-rupee-sign" style="color: var(--success);"></i>
+                    </div>
+                    <div class="analytics-value" id="detail_net_sales">Rs0.00</div>
+                    <div class="analytics-change">
+                        <i class="fas fa-arrow-up trend-up"></i>
+                        Total revenue
+                    </div>
+                </div>
+                <div class="analytics-card">
+                    <div class="analytics-header">
+                        <span class="analytics-title">Items Sold</span>
+                        <i class="fas fa-box" style="color: var(--info);"></i>
+                    </div>
+                    <div class="analytics-value" id="detail_total_items">0</div>
+                    <div class="analytics-change">
+                        <i class="fas fa-cube"></i>
+                        Total quantity
+                    </div>
+                </div>
+                <div class="analytics-card">
+                    <div class="analytics-header">
+                        <span class="analytics-title">Total Cost</span>
+                        <i class="fas fa-coins" style="color: #6b7280;"></i>
+                    </div>
+                    <div class="analytics-value" id="detail_total_cost">Rs0.00</div>
+                    <div class="analytics-change">
+                        <i class="fas fa-truck"></i>
+                        Cost of goods
+                    </div>
+                </div>
+                <div class="analytics-card">
+                    <div class="analytics-header">
+                        <span class="analytics-title">Total Profit</span>
+                        <i class="fas fa-chart-pie" style="color: #059669;"></i>
+                    </div>
+                    <div class="analytics-value" id="detail_total_profit">Rs0.00</div>
+                    <div class="analytics-change">
+                        <span id="detail_profit_margin">(0%)</span>
+                        <i class="fas fa-percent"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Item Wise Sales Table (with Cost & Profit) -->
+            <h3 style="margin: 24px 0 16px; color: var(--gray-800); display: flex; align-items: center; gap: 12px;">
+                <i class="fas fa-clipboard-list" style="color: var(--accent);"></i>
+                Item-wise Sales Breakdown
+            </h3>
+            <div class="table-container">
+                <table class="item-sales-table">
+                    <thead>
+                        <tr>
+                            <th>Item Name</th>
+                            <th class="text-center">Qty</th>
+                            <th class="text-right">Sell Price</th>
+                            <th class="text-right">Cost Price</th>
+                            <th class="text-right">Revenue</th>
+                            <th class="text-right">Cost</th>
+                            <th class="text-right">Profit</th>
+                            <th class="text-center">Margin</th>
+                        </tr>
+                    </thead>
+                    <tbody id="item_sales_body">
+                        <tr>
+                            <td colspan="8" class="text-center">Select a date to view sales details</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/owner.js"></script>
+</body>
+</html>
